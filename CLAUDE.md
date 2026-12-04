@@ -12,7 +12,10 @@ Come controlla (`src/Updater.cs`, `FetchLatest`):
 - Note mostrate all'utente: la sezione `## [X.Y.Z]` di `CHANGELOG.md` **al tag**, letta da
   `raw.githubusercontent.com/LoLler111/MonitorDeck/<tag>/CHANGELOG.md`.
 
-Regole per ogni release (`.github/workflows/release.yml`, avviato dal tag):
+Regole per ogni release (`.github/workflows/release.yml`, avviato dal tag `vX.Y.Z` oppure a mano su main: dalle sessioni
+cloud il push dei tag non passa, quindi lì si usa
+`gh api -X POST repos/LoLler111/MonitorDeck/actions/workflows/release.yml/dispatches -f ref=main`, che prende la
+versione da `AppInfo.Version` e crea il tag su quel commit):
 1. Tag `vX.Y.Z` uguale a `AppInfo.Version` (il workflow lo controlla).
 2. **Mai pre-release** e mai lasciata in bozza: `releases/latest` considera solo l'ultima release pubblicata non
    pre-release.
