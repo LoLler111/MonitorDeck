@@ -1,11 +1,14 @@
 # Pubblica una release quando invii un tag di versione, es.  git tag v2.1.0 && git push origin v2.1.0
 # Compila MonitorDeck.exe, controlla che la versione nel codice corrisponda al tag,
 # prende le note dalla sezione giusta di CHANGELOG.md e allega exe + impronta SHA-256.
+# Si può anche avviare a mano su main (dove non si può inviare un tag, per esempio da una sessione
+# cloud): la versione viene da AppInfo.Version e il tag lo crea gh release create su quel commit.
 name: Release
 
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -23,14 +26,22 @@ jobs:
       - name: Controlla la versione
         shell: pwsh
         run: |
-          $tag = "${{ github.ref_name }}".TrimStart('v')
           $exe = (Get-Item MonitorDeck.exe).VersionInfo.ProductVersion
-          if ($exe -ne $tag) { throw "Il tag ($tag) non corrisponde a AppInfo.Version ($exe)" }
+          if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') {
+            if ($env:GITHUB_REF -ne 'refs/heads/main') { throw "L'avvio a mano pubblica solo da main, non da $env:GITHUB_REF." }
+            git ls-remote --exit-code --tags origin "refs/tags/v$exe" | Out-Null
+            if ($LASTEXITCODE -eq 0) { throw "Il tag v$exe esiste già: aggiorna AppInfo.Version." }
+            $global:LASTEXITCODE = 0
+          } else {
+            $tag = "${{ github.ref_name }}".TrimStart('v')
+            if ($exe -ne $tag) { throw "Il tag ($tag) non corrisponde a AppInfo.Version ($exe)" }
+          }
+          "TAG=v$exe" >> $env:GITHUB_ENV
 
       - name: Note di rilascio dal CHANGELOG
         shell: pwsh
         run: |
-          $tag = "${{ github.ref_name }}".TrimStart('v')
+          $tag = $env:TAG.TrimStart('v')
           $lines = Get-Content CHANGELOG.md -Encoding UTF8
           $out = @(); $inside = $false
           foreach ($l in $lines) {
@@ -55,5 +66,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $tag = "${{ github.ref_name }}"
-          gh release create $tag MonitorDeck.exe MonitorDeck.exe.sha256 --title "Monitor Deck $($tag.TrimStart('v'))" --notes-file notes.md
+          $tag = $env:TAG
+          gh release create $tag MonitorDeck.exe MonitorDeck.exe.sha256 --title "Monitor Deck $($tag.TrimStart('v'))" --notes-file notes.md --target $env:GITHUB_SHA
