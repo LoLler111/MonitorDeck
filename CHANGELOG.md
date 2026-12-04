@@ -7,6 +7,8 @@ Ogni release pubblicata su GitHub usa come note la sezione della sua versione: √
 
 ## [Non rilasciato]
 
+## [2.2.1] - 2026-12-04
+
 ### Corretto
 - **Controllo aggiornamenti senza il limite di GitHub**: l'app non interroga pi√π l'API di GitHub, che senza account permette 60 richieste l'ora per rete (con pi√π PC sulla stessa rete il controllo poteva fallire). Ora legge il rimando della pagina dell'ultima release e le note da questo CHANGELOG, che non hanno quel limite.
 
@@ -85,7 +87,8 @@ Ogni release pubblicata su GitHub usa come note la sezione della sua versione: √
 - Scorciatoie globali configurabili e indicatore a schermo.
 - Impostazioni in `MonitorDeck.ini` e avvio con Windows.
 
-[Non rilasciato]: https://github.com/LoLler111/MonitorDeck/compare/v2.2.0...HEAD
+[Non rilasciato]: https://github.com/LoLler111/MonitorDeck/compare/v2.2.1...HEAD
+[2.2.1]: https://github.com/LoLler111/MonitorDeck/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/LoLler111/MonitorDeck/compare/v2.1.1...v2.2.0
 [2.1.1]: https://github.com/LoLler111/MonitorDeck/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/LoLler111/MonitorDeck/compare/v2.0.2...v2.1.0
