@@ -7,7 +7,6 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
-using System.Web.Script.Serialization;
 using System.Windows.Forms;
 
 namespace MonitorDeck
@@ -56,52 +55,98 @@ namespace MonitorDeck
             return wc;
         }
 
-        // null = nessuna release pubblicata
+        // null = nessuna release pubblicata.
+        // Niente API REST di GitHub (api.github.com): senza token permette 60 richieste l'ora per indirizzo IP, in comune
+        // fra tutti i PC della stessa rete. github.com/<repo>/releases/latest rimanda invece alla pagina dell'ultima
+        // release (.../releases/tag/v2.2.0) senza quel limite: dal tag si ricavano i link dei file, che hanno sempre
+        // lo stesso nome, e le note si leggono da CHANGELOG.md di quel tag su raw.githubusercontent.com, la stessa
+        // sezione che il workflow di release mette nelle note su GitHub.
         public static ReleaseInfo FetchLatest()
         {
-            string json;
-            try
-            {
-                using (WebClient wc = Client())
-                {
-                    wc.Headers[HttpRequestHeader.Accept] = "application/vnd.github+json";
-                    json = wc.DownloadString("https://api.github.com/repos/" + AppInfo.RepoOwner + "/" + AppInfo.RepoName + "/releases/latest");
-                }
-            }
-            catch (WebException ex)
-            {
-                HttpWebResponse r = ex.Response as HttpWebResponse;
-                if (r != null && r.StatusCode == HttpStatusCode.NotFound) return null;
-                throw;
-            }
-
-            Dictionary<string, object> d = new JavaScriptSerializer().DeserializeObject(json) as Dictionary<string, object>;
-            if (d == null) throw new Exception("Risposta di GitHub non valida");
+            string tag = LatestTag();
+            if (tag == null) return null;
             ReleaseInfo info = new ReleaseInfo();
-            info.Tag = Str(d, "tag_name");
-            info.Version = Parse(info.Tag);
-            info.Notes = Str(d, "body");
-            info.PageUrl = Str(d, "html_url") ?? ReleasesUrl;
-            object[] assets = d.ContainsKey("assets") ? d["assets"] as object[] : null;
-            if (assets != null)
+            info.Tag = tag;
+            info.Version = Parse(tag);
+            if (info.Version == null) throw new Exception("Versione della release non riconosciuta: " + tag);
+            string escaped = Uri.EscapeDataString(tag);
+            info.PageUrl = ReleasesUrl + "/tag/" + escaped;
+            info.ExeUrl = ReleasesUrl + "/download/" + escaped + "/" + ExeAsset;
+            info.ShaUrl = ReleasesUrl + "/download/" + escaped + "/" + ShaAsset;
+            // Le note servono solo se la versione è nuova; se non arrivano si aggiorna lo stesso.
+            if (info.Version > Current)
             {
-                foreach (object o in assets)
+                try
                 {
-                    Dictionary<string, object> a = o as Dictionary<string, object>;
-                    if (a == null) continue;
-                    string name = Str(a, "name");
-                    if (string.Equals(name, ExeAsset, StringComparison.OrdinalIgnoreCase)) info.ExeUrl = Str(a, "browser_download_url");
-                    else if (string.Equals(name, ShaAsset, StringComparison.OrdinalIgnoreCase)) info.ShaUrl = Str(a, "browser_download_url");
+                    using (WebClient wc = Client())
+                        info.Notes = ChangelogSection(wc.DownloadString("https://raw.githubusercontent.com/" + AppInfo.RepoOwner + "/" + AppInfo.RepoName + "/" + escaped + "/CHANGELOG.md"), Format(info.Version));
                 }
+                catch (WebException) { }
             }
-            if (info.Version == null) throw new Exception("Versione della release non riconosciuta: " + info.Tag);
             return info;
         }
 
-        static string Str(Dictionary<string, object> d, string k)
+        // Tag dell'ultima release letto dal rimando di github.com/<repo>/releases/latest; null se non ce n'è nessuna
+        // (allora GitHub rimanda all'elenco delle release, o risponde 404).
+        static string LatestTag()
         {
-            object o;
-            return d.TryGetValue(k, out o) ? o as string : null;
+            ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072; // TLS 1.2
+            HttpWebRequest req = (HttpWebRequest)WebRequest.Create(ReleasesUrl + "/latest");
+            req.Method = "HEAD";
+            req.AllowAutoRedirect = false;
+            req.UserAgent = "MonitorDeck-Updater/" + AppInfo.Version;
+            req.Timeout = 20000;
+            HttpWebResponse r;
+            try { r = (HttpWebResponse)req.GetResponse(); }
+            catch (WebException ex)
+            {
+                HttpWebResponse er = ex.Response as HttpWebResponse;
+                if (er != null && er.StatusCode == HttpStatusCode.NotFound) return null;
+                throw;
+            }
+            using (r)
+            {
+                int code = (int)r.StatusCode;
+                if (code < 300 || code >= 400) throw new Exception("Risposta di GitHub inattesa (" + code + ")");
+                return TagFromLocation(r.Headers[HttpResponseHeader.Location]);
+            }
+        }
+
+        // "https://github.com/LoLler111/MonitorDeck/releases/tag/v2.2.0" -> "v2.2.0"
+        public static string TagFromLocation(string location)
+        {
+            if (string.IsNullOrEmpty(location)) return null;
+            const string marker = "/releases/tag/";
+            int i = location.IndexOf(marker, StringComparison.Ordinal);
+            if (i < 0) return null;
+            string tag = location.Substring(i + marker.Length);
+            int end = tag.IndexOfAny(new char[] { '?', '#', '/' });
+            if (end >= 0) tag = tag.Substring(0, end);
+            tag = Uri.UnescapeDataString(tag);
+            return tag.Length == 0 ? null : tag;
+        }
+
+        // La sezione "## [2.2.0] - data" di CHANGELOG.md, fino alla sezione successiva o ai link in fondo
+        // (come il passo "Note di rilascio dal CHANGELOG" di release.yml). null se manca.
+        public static string ChangelogSection(string changelog, string version)
+        {
+            if (changelog == null) return null;
+            StringBuilder sb = new StringBuilder();
+            bool inside = false;
+            foreach (string raw in changelog.Replace("\r\n", "\n").Split('\n'))
+            {
+                if (raw.StartsWith("## ["))
+                {
+                    if (inside) break;
+                    if (raw.StartsWith("## [" + version + "]")) inside = true;
+                    continue;
+                }
+                if (!inside) continue;
+                if (Regex.IsMatch(raw, @"^\[.+\]: ")) break;
+                sb.Append(raw).Append('\n');
+            }
+            string text = sb.ToString().Trim();
+            return text.Length == 0 ? null : text;
         }
 
         public static string Download(ReleaseInfo r)

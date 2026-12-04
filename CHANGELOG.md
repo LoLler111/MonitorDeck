@@ -7,6 +7,9 @@ Ogni release pubblicata su GitHub usa come note la sezione della sua versione: �
 
 ## [Non rilasciato]
 
+### Corretto
+- **Controllo aggiornamenti senza il limite di GitHub**: l'app non interroga più l'API di GitHub, che senza account permette 60 richieste l'ora per rete (con più PC sulla stessa rete il controllo poteva fallire). Ora legge il rimando della pagina dell'ultima release e le note da questo CHANGELOG, che non hanno quel limite.
+
 ## [2.2.0] - 2026-11-22
 
 ### Aggiunto
