@@ -2,6 +2,8 @@
 
 Piccola app per Windows che comanda i monitor via **DDC/CI**: cambio ingresso, luminosità, volume e tutti gli altri comandi che il monitor mette a disposizione, senza usare i tasti dietro lo schermo.
 
+**Sito:** [loller111.github.io/MonitorDeck](https://loller111.github.io/MonitorDeck/)
+
 <p align="center">
   <img src="docs/finestra.png" alt="Finestra compatta" height="380">
   &nbsp;
