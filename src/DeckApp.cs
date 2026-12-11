@@ -31,6 +31,7 @@ namespace MonitorDeck
         readonly OsdForm osd;
         readonly NotifyIcon tray;
         readonly HotkeyWindow hotkeys;
+        EdgeTab dock;                    // linguetta sul bordo dello schermo, se la finestra e' ancorata
         readonly DdcWorker worker = new DdcWorker();
         readonly SynchronizationContext ui;
         readonly System.Windows.Forms.Timer flushTimer = new System.Windows.Forms.Timer();
@@ -62,6 +63,7 @@ namespace MonitorDeck
             IntPtr force = win.Handle; // crea l'handle sul thread UI
             ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
             osd = new OsdForm();
+            if (Cfg.Docked) StartDock();
 
             tray = new NotifyIcon();
             tray.Icon = AppIcon;
@@ -88,7 +90,7 @@ namespace MonitorDeck
             pollTimer.Start();
 
             displayTimer.Interval = 1500;
-            displayTimer.Tick += delegate { displayTimer.Stop(); RefreshMonitors(); };
+            displayTimer.Tick += delegate { displayTimer.Stop(); RefreshMonitors(); if (dock != null) dock.Reload(); };
             SystemEvents.DisplaySettingsChanged += OnDisplayChanged;
 
             updateTimer.Interval = 8000;
@@ -139,7 +141,21 @@ namespace MonitorDeck
 
         public void ShowWindow()
         {
-            win.ShowWindow();
+            if (dock != null) dock.Open(true);
+            else win.ShowWindow();
+            AfterShow();
+        }
+
+        // Passando sopra la linguetta: la finestra esce senza togliere il fuoco a quello che stai usando
+        public void PeekWindow()
+        {
+            if (dock == null) return;
+            dock.Open(false);
+            AfterShow();
+        }
+
+        void AfterShow()
+        {
             Changed();
             if (Current != null)
             {
@@ -156,17 +172,18 @@ namespace MonitorDeck
             else ShowWindow();
         }
 
-        void HideWindow()
+        public void HideWindow()
         {
             SavePosition();
-            win.Hide();
+            if (dock != null) dock.Retract();
+            else win.Hide();
         }
 
         public void CloseWindow()
         {
             if (!Cfg.CloseToTray) { ExitApp(); return; }
             HideWindow();
-            if (!trayHintShown)
+            if (!trayHintShown && dock == null)
             {
                 trayHintShown = true;
                 Balloon(AppInfo.Name, "L'app resta attiva qui. Clicca l'icona per riaprirla, tasto destro per uscire.", false);
@@ -175,6 +192,7 @@ namespace MonitorDeck
 
         public void SavePosition()
         {
+            if (dock != null) return; // da ancorata la posizione dipende dalla linguetta
             if (!win.Visible || win.WindowState != FormWindowState.Normal) return;
             if (Cfg.X == win.Left && Cfg.Y == win.Top) return;
             Cfg.X = win.Left;
@@ -203,6 +221,53 @@ namespace MonitorDeck
             Cfg.TopMost = on;
             Cfg.SaveGeneral();
             Changed();
+        }
+
+        // ------------------------------------------------------------ linguetta sul bordo dello schermo
+
+        public EdgeTab Dock { get { return dock; } }
+        public bool Docked { get { return dock != null; } }
+
+        public void SetDocked(bool on)
+        {
+            if (on == Docked) return;
+            if (on)
+            {
+                bool wasVisible = win.Visible && win.WindowState == FormWindowState.Normal;
+                SavePosition();
+                // la prima volta la linguetta va sul lato piu' vicino alla finestra
+                if (string.IsNullOrEmpty(Cfg.DockScreen))
+                    EdgeTab.InitFrom(Cfg, wasVisible ? win.Bounds : (Cfg.X != int.MinValue ? new Rectangle(Cfg.X, Cfg.Y, win.Width, win.Height) : Rectangle.Empty));
+                Cfg.Docked = true;
+                Cfg.SaveGeneral();
+                win.Hide();
+                StartDock();
+                Changed();
+                if (wasVisible) ShowWindow(); // si vede subito dove e' finita
+                osd.Flash("Passa sulla linguetta per aprire, trascinala per spostarla", -1, 0, Screen.FromRectangle(dock.Bounds).Bounds);
+            }
+            else
+            {
+                // si puo' arrivare qui dal menu della linguetta stessa: la si chiude quando il menu ha finito
+                EdgeTab old = dock;
+                dock = null;
+                old.Hide();
+                ui.Post(delegate { old.Dispose(); }, null);
+                Cfg.Docked = false;
+                Cfg.SaveGeneral();
+                bool visible = win.Visible;
+                win.Hide();
+                win.SetDockedMode(false);
+                Changed();
+                if (visible) ShowWindow();
+            }
+        }
+
+        void StartDock()
+        {
+            dock = new EdgeTab(this, win);
+            win.SetDockedMode(true);
+            dock.ShowTab();
         }
 
         void Balloon(string title, string text, bool isUpdate)
@@ -234,10 +299,12 @@ namespace MonitorDeck
             m.Items.Add(new ToolStripSeparator());
 
             ToolStripMenuItem miTop = new ToolStripMenuItem("Sempre in primo piano", null, delegate { SetTopMost(!Cfg.TopMost); });
+            ToolStripMenuItem miDock = new ToolStripMenuItem("Ancora al bordo dello schermo", null, delegate { SetDocked(!Docked); });
             ToolStripMenuItem miTray = new ToolStripMenuItem("Chiudi nell'area di notifica", null, delegate { Cfg.CloseToTray = !Cfg.CloseToTray; Cfg.SaveGeneral(); });
             ToolStripMenuItem miAuto = new ToolStripMenuItem("Avvia con Windows", null, delegate { SetAutostart(!GetAutostart()); });
             ToolStripMenuItem miVendor = new ToolStripMenuItem("Mostra codici del produttore", null, delegate { SetVendorCodes(!Cfg.VendorCodes); });
             m.Items.Add(miTop);
+            m.Items.Add(miDock);
             m.Items.Add(miTray);
             m.Items.Add(miAuto);
             m.Items.Add(miVendor);
@@ -258,6 +325,8 @@ namespace MonitorDeck
             m.Opening += delegate
             {
                 miTop.Checked = Cfg.TopMost;
+                miTop.Enabled = !Docked;  // da ancorata la finestra e' sempre in primo piano
+                miDock.Checked = Docked;
                 miTray.Checked = Cfg.CloseToTray;
                 miAuto.Checked = GetAutostart();
                 miAutoUpd.Checked = Cfg.AutoUpdate;
@@ -332,7 +401,15 @@ namespace MonitorDeck
         void ReloadConfig()
         {
             int oldIndex = Cfg.MonitorIndex;
+            bool docked = Docked;
             Cfg = Config.Load();
+            if (Cfg.Docked != docked)
+            {
+                bool want = Cfg.Docked;
+                Cfg.Docked = docked;
+                SetDocked(want);
+            }
+            else if (dock != null) dock.Reload();
             RegisterHotkeys();
             Changed();
             if (Cfg.MonitorIndex != oldIndex) LoadMonitor(Current, true);
@@ -346,6 +423,7 @@ namespace MonitorDeck
             SystemEvents.DisplaySettingsChanged -= OnDisplayChanged;
             tray.Visible = false;
             hotkeys.Dispose();
+            if (dock != null) dock.Dispose();
             try { if (showEvent != null) showEvent.Set(); } catch { }
             win.Close();
             ExitThread();

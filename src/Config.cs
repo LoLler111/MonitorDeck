@@ -19,6 +19,11 @@ namespace MonitorDeck
         public bool VendorCodes = false;
         public Dictionary<string, List<uint>> HiddenInputs = new Dictionary<string, List<uint>>(StringComparer.OrdinalIgnoreCase);
         public int X = int.MinValue, Y = int.MinValue;
+        // Linguetta su un bordo dello schermo: schermo (nome di Windows), lato e posizione lungo il lato (0-1000)
+        public bool Docked = false;
+        public string DockScreen = "";
+        public DockEdge DockSide = DockEdge.Right;
+        public int DockPos = -1;
         // Nomi scelti dall'utente nella finestra (tasto destro): monitor e ingressi di un monitor
         public Dictionary<string, string> MonitorNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         public Dictionary<string, Dictionary<uint, string>> InputRenames = new Dictionary<string, Dictionary<uint, string>>(StringComparer.OrdinalIgnoreCase);
@@ -109,6 +114,10 @@ namespace MonitorDeck
                     else if (lk == "codiciproduttore") c.VendorCodes = v == "1";
                     else if (lk == "x" && int.TryParse(v, out iv)) c.X = iv;
                     else if (lk == "y" && int.TryParse(v, out iv)) c.Y = iv;
+                    else if (lk == "ancorata") c.Docked = v == "1";
+                    else if (lk == "ancoraschermo") c.DockScreen = v;
+                    else if (lk == "ancoralato") c.DockSide = ParseEdge(v);
+                    else if (lk == "ancoraposizione" && int.TryParse(v, out iv)) c.DockPos = Math.Max(0, Math.Min(1000, iv));
                 }
                 else if (ls == "ingressinascosti")
                 {
@@ -201,7 +210,33 @@ namespace MonitorDeck
             vals.Add(new KeyValuePair<string, string>("CodiciProduttore", VendorCodes ? "1" : "0"));
             vals.Add(new KeyValuePair<string, string>("X", X == int.MinValue ? "" : X.ToString(CultureInfo.InvariantCulture)));
             vals.Add(new KeyValuePair<string, string>("Y", Y == int.MinValue ? "" : Y.ToString(CultureInfo.InvariantCulture)));
+            vals.Add(new KeyValuePair<string, string>("Ancorata", Docked ? "1" : "0"));
+            vals.Add(new KeyValuePair<string, string>("AncoraSchermo", DockScreen ?? ""));
+            vals.Add(new KeyValuePair<string, string>("AncoraLato", EdgeName(DockSide)));
+            vals.Add(new KeyValuePair<string, string>("AncoraPosizione", DockPos < 0 ? "" : DockPos.ToString(CultureInfo.InvariantCulture)));
             SetKeys("Generale", vals, true);
+        }
+
+        static DockEdge ParseEdge(string v)
+        {
+            switch (v.Trim().ToLowerInvariant())
+            {
+                case "sinistra": case "left": return DockEdge.Left;
+                case "alto": case "top": return DockEdge.Top;
+                case "basso": case "bottom": return DockEdge.Bottom;
+                default: return DockEdge.Right;
+            }
+        }
+
+        static string EdgeName(DockEdge e)
+        {
+            switch (e)
+            {
+                case DockEdge.Left: return "sinistra";
+                case DockEdge.Top: return "alto";
+                case DockEdge.Bottom: return "basso";
+                default: return "destra";
+            }
         }
 
         // Scrive delle chiavi in una sezione del file, senza toccare il resto. Valore null = elimina la chiave.
