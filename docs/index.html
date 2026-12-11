@@ -161,6 +161,54 @@ h2{font-size:clamp(30px,3.6vw,42px);line-height:1.15;letter-spacing:-.02em;font-
 .shot.big img{height:436px;width:auto}
 @media(max-width:1180px){.shot.small img,.shot.big img{height:auto;max-height:436px}}
 
+/* linguetta sul bordo */
+.dk{display:flex;flex-direction:column;align-items:center}
+.dk-monitor{width:min(900px,100%)}
+.dk-screen{position:relative;aspect-ratio:16/9;border-radius:6px;overflow:hidden;user-select:none;-webkit-user-select:none;
+  background:radial-gradient(110% 90% at 88% 110%,#7a3fb0 0%,transparent 55%),radial-gradient(90% 80% at 100% 0%,#1d5fd0 0%,transparent 60%),linear-gradient(135deg,#14203c,#0e0e1a)}
+.dk-doc{position:absolute;left:0;top:0;width:56%;height:70%;background:#f3f3f3;border-radius:0 0 10px 0;box-shadow:0 18px 50px -18px rgba(0,0,0,.7)}
+.dk-doc::before{content:"";position:absolute;left:8%;right:12%;top:16%;bottom:10%;background:repeating-linear-gradient(#d7d7dc 0 7px,transparent 7px 20px)}
+.dk-taskbar{position:absolute;left:0;right:0;bottom:0;height:34px;background:rgba(22,22,26,.94);border-top:1px solid #2a2a30;display:flex;align-items:center;justify-content:center;gap:8px}
+.dk-taskbar i{width:18px;height:18px;border-radius:4px;background:#3a3a44}
+.dk-taskbar i:first-child{background:#1d8cf8}
+.dk-taskbar img{position:absolute;right:14px;width:16px;height:16px}
+.dk-tab{position:absolute;background:rgba(40,40,45,.51);border:1px solid rgba(110,110,120,.55);cursor:pointer;touch-action:none;transition:background .15s,border-color .15s}
+.dk-tab::after{content:"";position:absolute;background:rgba(0,210,200,.67);border-radius:2px;transition:background .15s}
+.dk-tab.hot{background:rgba(40,40,45,.94);border-color:var(--border)}
+.dk-tab.hot::after{background:var(--accent)}
+.dk-tab.drag{cursor:move}
+.dk-tab.e-right{border-right:0;border-radius:6px 0 0 6px}
+.dk-tab.e-left{border-left:0;border-radius:0 6px 6px 0}
+.dk-tab.e-top{border-top:0;border-radius:0 0 6px 6px}
+.dk-tab.e-bottom{border-bottom:0;border-radius:6px 6px 0 0}
+.dk-tab.e-left::after,.dk-tab.e-right::after{left:50%;top:30%;bottom:30%;width:2px;margin-left:-1px}
+.dk-tab.e-top::after,.dk-tab.e-bottom::after{top:50%;left:30%;right:30%;height:2px;margin-top:-1px}
+.dk-win{position:absolute;width:250px;background:#18181b;border:1px solid var(--border);border-radius:10px;padding:12px 14px 10px;font-size:12px;
+  box-shadow:0 24px 60px -16px rgba(0,0,0,.85);opacity:0;visibility:hidden;transform:translate(var(--dx,0),var(--dy,0));
+  transition:opacity .15s ease-out,transform .18s cubic-bezier(.2,.8,.2,1),visibility 0s .18s}
+.dk-win.open{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+.dk-win .app-h{margin-bottom:10px}
+.dk-win .app-h b{font-size:14px}
+.dk-win .ico{width:22px;height:22px;font-size:11px}
+.dk-win .ico.cl{cursor:pointer}
+.dk-win .ico.cl:hover{background:var(--card)}
+.dk-win .mon{padding:7px 10px;margin-bottom:12px}
+.dk-win .mon .name b{font-size:12.5px}
+.dk-win .mon .name span{font-size:10.5px}
+.dk-win .mon .pw{width:26px;height:26px}
+.dk-win .mon .pw svg{width:12px;height:12px}
+.dk-win .lbl{font-size:10px;margin-bottom:5px}
+.dk-win .inputs{gap:6px;margin-bottom:12px}
+.dk-win .inputs span{font-weight:600;font-size:11.5px;text-align:center;background:var(--card);border-radius:7px;padding:6px 0}
+.dk-win .inputs span.sel{background:var(--accent);color:var(--accent-text)}
+.dk-bar{height:4px;border-radius:2px;background:#38383e;margin:4px 0 12px;position:relative}
+.dk-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--accent)}
+.dk-bar i::after{content:"";position:absolute;right:-6px;top:-5px;width:8px;height:8px;border-radius:50%;background:var(--accent);border:2px solid #fff}
+.dk-win .app-f{font-size:10.5px}
+.dk-ini{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:26px}
+.dk-hint{margin-top:10px;font-size:14px;color:var(--muted);text-align:center}
+@media(max-width:640px){.dk-screen{aspect-ratio:3/4}}
+
 .alt{background:linear-gradient(180deg,transparent,#141416 15%,#141416 85%,transparent)}
 
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;counter-reset:s}
@@ -246,6 +294,7 @@ footer a:hover{color:var(--text)}
     <a class="brand" href="#"><img src="icona.png" alt="">Monitor Deck</a>
     <div class="links">
       <a href="#funzioni">Funzioni</a>
+      <a href="#linguetta">Linguetta</a>
       <a href="#installazione">Installazione</a>
       <a href="#scorciatoie">Scorciatoie</a>
       <a href="#novita">Novità</a>
@@ -362,7 +411,51 @@ footer a:hover{color:var(--text)}
   </div>
 </section>
 
-<section id="installazione">
+<section id="linguetta">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="kicker">Nuovo nella 2.3 · Linguetta sul bordo</div>
+      <h2>Nascosta sul bordo, pronta quando ti serve.</h2>
+      <p>Dal menu <code>⋯</code> scegli <strong>Ancora al bordo dello schermo</strong>: la finestra sparisce e resta una piccola linguetta semitrasparente. Passaci sopra col cursore e la finestra esce, senza togliere il fuoco all'app che stai usando; spostati e rientra da sola. Trascinala per metterla dove vuoi, su qualsiasi bordo di qualsiasi monitor.</p>
+    </div>
+    <div class="dk reveal">
+      <div class="dk-monitor">
+        <div class="bezel">
+          <div class="dk-screen" id="dk-screen">
+            <div class="dk-doc" aria-hidden="true"></div>
+            <div class="dk-win" id="dk-win" aria-label="Finestra di Monitor Deck">
+              <div class="app-h">
+                <b>Monitor Deck</b>
+                <span class="ico">···</span>
+                <span class="ico cl" id="dk-min" title="Fai rientrare la finestra">—</span>
+                <span class="ico">✕</span>
+              </div>
+              <div class="mon">
+                <span class="pw"><svg><use href="#i-power"/></svg></span>
+                <div class="name"><b>AW3423DW</b><span>3440×1440 · principale</span></div>
+              </div>
+              <div class="lbl">Ingresso</div>
+              <div class="inputs"><span class="sel">DisplayPort</span><span>HDMI 1</span><span>HDMI 2</span></div>
+              <div class="lbl">Luminosità <output>70</output></div>
+              <div class="dk-bar"><i style="width:70%"></i></div>
+              <div class="lbl">Volume <output>35</output></div>
+              <div class="dk-bar"><i style="width:35%"></i></div>
+              <div class="app-f"><span>Connesso</span><span>ancorata</span></div>
+            </div>
+            <div class="dk-tab e-right" id="dk-tab" role="button" tabindex="0" aria-label="Linguetta di Monitor Deck: passaci sopra o premi Invio per aprire, trascinala per spostarla"></div>
+            <div class="dk-taskbar" aria-hidden="true"><i></i><i></i><i></i><i></i><img src="icona.png" alt=""></div>
+          </div>
+        </div>
+        <div class="stand"></div>
+        <div class="foot"></div>
+      </div>
+      <div class="dk-ini"><code id="dk-side">AncoraLato=destra</code><code id="dk-pos">AncoraPosizione=500</code></div>
+      <p class="dk-hint">Provala: passa sopra la linguetta sul bordo destro, poi trascinala lungo i bordi. La posizione resta salvata in <code>MonitorDeck.ini</code>, anche dopo il riavvio.</p>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="installazione">
   <div class="wrap">
     <div class="sec-head reveal">
       <div class="kicker">Installazione</div>
@@ -378,7 +471,7 @@ footer a:hover{color:var(--text)}
   </div>
 </section>
 
-<section class="alt" id="scorciatoie">
+<section id="scorciatoie">
   <div class="wrap">
     <div class="sec-head reveal">
       <div class="kicker">Scorciatoie</div>
@@ -399,7 +492,7 @@ footer a:hover{color:var(--text)}
   </div>
 </section>
 
-<section id="novita">
+<section class="alt" id="novita">
   <div class="wrap">
     <div class="sec-head reveal">
       <div class="kicker">Novità</div>
@@ -411,7 +504,7 @@ footer a:hover{color:var(--text)}
   </div>
 </section>
 
-<section class="alt" id="domande">
+<section id="domande">
   <div class="wrap">
     <div class="sec-head center reveal">
       <div class="kicker">Domande</div>
@@ -423,6 +516,7 @@ footer a:hover{color:var(--text)}
       <details><summary>Perché la luminosità non cambia in HDR?</summary><p>Molti monitor bloccano la luminosità in modalità HDR: è una scelta del monitor, non un limite dell'app.</p></details>
       <details><summary>Ho spento il monitor e non si riaccende dall'app.</summary><p>Da spenti, molti monitor smettono di ricevere comandi DDC/CI. Per questo il pulsante usa di base «Spento (risparmio)», da cui di solito si riaccende anche dall'app, e chiede conferma prima dello spegnimento completo. Se non si riaccende, usa il tasto del monitor.</p></details>
       <details><summary>Ho un LG e il cambio ingresso non funziona.</summary><p>Molti LG (per esempio gli UltraGear) ignorano il comando standard. Con una scheda NVIDIA l'app invia anche il comando LG dedicato. Una volta passato a un altro ingresso, però, questi monitor non ricevono più comandi dal PC: per tornare serve il tasto del monitor. Se il monitor chiama «DVI» la porta HDMI, fai tasto destro sull'ingresso → Rinomina.</p></details>
+      <details><summary>Posso tenere la finestra nascosta su un bordo dello schermo?</summary><p>Sì: menu <code>⋯</code> → <strong>Ancora al bordo dello schermo</strong>. Resta una linguetta semitrasparente: passandoci sopra esce la finestra, un clic la apre e la rende attiva, il tasto destro apre il menu. Per spostarla, anche su un altro monitor, trascinala: si attacca al bordo più vicino al cursore. Monitor, lato e posizione restano salvati in <code>MonitorDeck.ini</code> (<code>AncoraLato</code> e <code>AncoraPosizione</code>, da 0 a 1000 lungo il bordo), quindi la ritrovi lì anche dopo il riavvio. Con un gioco o un video a schermo intero su quel monitor la linguetta si nasconde.</p></details>
       <details><summary>Posso tenere aperte le app del produttore?</summary><p>Sì, Alienware Command Center, Dell Display Manager e simili possono restare aperte. Se però applicano profili automatici per applicazione, reimposteranno la luminosità quando cambi finestra.</p></details>
       <details><summary>È sicura? Raccoglie dati?</summary><p>Il codice è tutto pubblico su GitHub e l'exe viene compilato da GitHub Actions a ogni release, con la sua impronta SHA-256. L'app non ha account né statistiche: si collega a Internet solo per controllare se c'è una nuova versione.</p></details>
     </div>
@@ -523,6 +617,96 @@ footer a:hover{color:var(--text)}
       status.textContent = off ? 'Spento (risparmio)' : 'Connesso';
     }, 450);
   });
+
+  // ---------- Linguetta sul bordo (stessa logica dell'app: EdgeTab.cs) ----------
+  (function () {
+    var scr = document.getElementById('dk-screen'), tab = document.getElementById('dk-tab'), win = document.getElementById('dk-win');
+    if (!scr) return;
+    var sideEl = document.getElementById('dk-side'), posEl = document.getElementById('dk-pos'), bar = scr.querySelector('.dk-taskbar');
+    var NAMES = { left: 'sinistra', right: 'destra', top: 'alto', bottom: 'basso' };
+    var T = 10, L = 88, GAP = 6, SLIDE = 16;
+    var edge = 'right', frac = 0.5, open = false, hover = false, drag = null, hoverT, leaveT;
+
+    function vert() { return edge === 'left' || edge === 'right'; }
+    function clamp(v, a, b) { return b < a ? a : Math.max(a, Math.min(b, v)); }
+    // area utile: lo schermo senza la barra delle applicazioni
+    function area() { return { w: scr.clientWidth, h: scr.clientHeight - bar.offsetHeight }; }
+    function tabRect() {
+      var a = area(), len = vert() ? a.h : a.w, c = clamp(frac * len, L / 2, len - L / 2);
+      if (vert()) return { x: edge === 'left' ? 0 : a.w - T, y: c - L / 2, w: T, h: L };
+      return { x: c - L / 2, y: edge === 'top' ? 0 : a.h - T, w: L, h: T };
+    }
+    function layout() {
+      var r = tabRect(), a = area(), moving = drag && drag.moved;
+      tab.className = 'dk-tab e-' + edge + (hover || open || moving ? ' hot' : '') + (moving ? ' drag' : '');
+      tab.style.cssText = 'left:' + r.x + 'px;top:' + r.y + 'px;width:' + r.w + 'px;height:' + r.h + 'px';
+      // finestra accanto alla linguetta, centrata su di essa, dentro lo schermo
+      var w = win.offsetWidth, h = win.offsetHeight, x, y;
+      if (edge === 'left') { x = r.x + r.w + GAP; y = r.y + r.h / 2 - h / 2; }
+      else if (edge === 'right') { x = r.x - GAP - w; y = r.y + r.h / 2 - h / 2; }
+      else if (edge === 'top') { y = r.y + r.h + GAP; x = r.x + r.w / 2 - w / 2; }
+      else { y = r.y - GAP - h; x = r.x + r.w / 2 - w / 2; }
+      win.style.left = clamp(x, 0, a.w - w) + 'px';
+      win.style.top = clamp(y, 0, a.h - h) + 'px';
+      win.style.setProperty('--dx', (edge === 'left' ? -SLIDE : edge === 'right' ? SLIDE : 0) + 'px');
+      win.style.setProperty('--dy', (edge === 'top' ? -SLIDE : edge === 'bottom' ? SLIDE : 0) + 'px');
+      sideEl.textContent = 'AncoraLato=' + NAMES[edge];
+      posEl.textContent = 'AncoraPosizione=' + Math.round(frac * 1000);
+    }
+    function setOpen(v) { if (open === v) return; open = v; win.classList.toggle('open', v); layout(); }
+    function scheduleClose() {
+      clearTimeout(leaveT);
+      if (!open) return;
+      leaveT = setTimeout(function () { if (!tab.matches(':hover') && !win.matches(':hover')) setOpen(false); }, 450);
+    }
+
+    tab.addEventListener('pointerenter', function (e) {
+      if (e.pointerType !== 'mouse') return;
+      hover = true; clearTimeout(leaveT); layout();
+      if (!open) { clearTimeout(hoverT); hoverT = setTimeout(function () { if (!drag) setOpen(true); }, 160); }
+    });
+    tab.addEventListener('pointerleave', function () { hover = false; clearTimeout(hoverT); layout(); if (!drag) scheduleClose(); });
+    win.addEventListener('pointerenter', function () { clearTimeout(leaveT); });
+    win.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') scheduleClose(); });
+
+    tab.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0) return;
+      drag = { x: e.clientX, y: e.clientY, moved: false };
+      tab.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    tab.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      if (!drag.moved && Math.abs(e.clientX - drag.x) <= 5 && Math.abs(e.clientY - drag.y) <= 5) return;
+      if (!drag.moved) { drag.moved = true; clearTimeout(hoverT); setOpen(false); }
+      // la linguetta va sul bordo piu' vicino al cursore
+      var b = scr.getBoundingClientRect(), a = area();
+      var px = clamp(e.clientX - b.left, 0, a.w), py = clamp(e.clientY - b.top, 0, a.h);
+      var dl = px, dr = a.w - px, dt = py, db = a.h - py, m = Math.min(dl, dr, dt, db);
+      edge = m === dl ? 'left' : m === dr ? 'right' : m === dt ? 'top' : 'bottom';
+      frac = vert() ? py / a.h : px / a.w;
+      layout();
+    });
+    function endDrag() {
+      if (!drag) return;
+      var moved = drag.moved;
+      drag = null;
+      if (!moved) setOpen(true);   // clic: apre
+      layout();
+    }
+    tab.addEventListener('pointerup', endDrag);
+    tab.addEventListener('pointercancel', function () { drag = null; layout(); });
+    tab.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(!open); }
+      else if (e.key === 'Escape') setOpen(false);
+    });
+    document.getElementById('dk-min').addEventListener('click', function () { setOpen(false); });
+    document.addEventListener('pointerdown', function (e) {
+      if (open && !win.contains(e.target) && e.target !== tab) setOpen(false);
+    });
+    addEventListener('resize', layout);
+    layout();
+  })();
 
   // ---------- Novità dal CHANGELOG ----------
   function esc(s) { return s.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
