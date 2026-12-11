@@ -74,8 +74,13 @@ namespace MonitorDeck
             return m;
         }
 
+        // Menu dell'app aperti in questo momento: la finestra ancorata non rientra mentre se ne usa uno
+        public static int OpenMenus;
+
         public static void StyleDropDown(ToolStripDropDown dd)
         {
+            dd.Opened += delegate { OpenMenus++; };
+            dd.Closed += delegate { if (OpenMenus > 0) OpenMenus--; };
             dd.Font = MenuFont;
             dd.BackColor = Card;
             dd.ForeColor = Text;

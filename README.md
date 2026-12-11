@@ -16,6 +16,7 @@ Piccola app per Windows che comanda i monitor via **DDC/CI**: cambio ingresso, l
 - **Pulsante di accensione** accanto al nome del monitor: spegne e riaccende il monitor selezionato, con il tipo di spegnimento che preferisci.
 - **Tutti i monitor collegati**, uno alla volta: frecce, clic sul nome o `Ctrl+Tab`.
 - **Tutti i controlli**: un pulsante allarga la finestra e mostra ogni comando supportato dal monitor (modalità immagine, profili colore, RGB, nitidezza, lingua del menu, alimentazione, ripristini, firmware…).
+- **Ancorata al bordo dello schermo**: una linguetta semitrasparente su un lato del monitor; passandoci sopra col cursore esce la finestra, che rientra quando ti sposti. La linguetta si trascina lungo tutta la cornice di qualsiasi monitor.
 - **Icona nell'area di notifica**: clic per aprire o chiudere la finestra, tasto destro per il menu rapido.
 - **Scorciatoie globali** configurabili, con indicatore a schermo.
 - **Aggiornamenti automatici** dalle release di GitHub, con le novità di ogni versione.
@@ -46,6 +47,19 @@ Sul monitor deve essere attivo **DDC/CI** (di solito nel menu del monitor, sotto
 | Rotellina sugli slider | Regolazione fine |
 
 La finestra si riapre nella posizione dove l'avevi lasciata, anche sul secondo schermo.
+
+### Linguetta sul bordo dello schermo
+
+Dal menu `⋯` (o dall'icona nell'area di notifica) scegli **Ancora al bordo dello schermo**: la finestra si nasconde e su un lato del monitor resta una piccola linguetta semitrasparente.
+
+| Sulla linguetta | Cosa fa |
+|---|---|
+| Passaci sopra col cursore | Esce la finestra, senza togliere il fuoco all'app che stai usando |
+| Clic | Apre la finestra e la rende attiva |
+| Trascinala | Si sposta lungo il bordo più vicino al cursore: sinistra, destra, alto o basso, su qualsiasi monitor |
+| Tasto destro | Menu dell'app (da qui la togli dal bordo) |
+
+La finestra rientra da sola quando il cursore lascia finestra e linguetta, ma non mentre usi un menu o trascini una leva; rientra anche con `Esc` o con il pulsante "riduci". Se l'hai aperta con l'icona o con una scorciatoia resta aperta finché non la usi o non clicchi altrove. Con un gioco o un video a schermo intero su quel monitor la linguetta si nasconde. Posizione e lato restano salvati in `MonitorDeck.ini` (`Ancorata`, `AncoraSchermo`, `AncoraLato`, `AncoraPosizione`).
 
 ### Scorciatoie predefinite
 

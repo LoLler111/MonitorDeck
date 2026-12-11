@@ -7,6 +7,10 @@ Ogni release pubblicata su GitHub usa come note la sezione della sua versione: �
 
 ## [Non rilasciato]
 
+### Aggiunto
+- **Linguetta sul bordo dello schermo**: menu → "Ancora al bordo dello schermo". La finestra si nasconde e su un lato del monitor resta una linguetta semitrasparente: passandoci sopra col cursore la finestra esce accanto alla linguetta (senza togliere il fuoco all'app che stai usando) e rientra quando il cursore se ne va. Un clic la apre e la rende attiva, il tasto destro apre il menu.
+- La linguetta si **trascina lungo tutta la cornice** di qualsiasi monitor: si attacca al bordo più vicino al cursore (sinistra, destra, alto o basso) e la posizione resta salvata. Con un gioco o un video a schermo intero su quel monitor si nasconde.
+
 ## [2.2.1] - 2026-12-04
 
 ### Corretto

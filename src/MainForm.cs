@@ -19,7 +19,7 @@ namespace MonitorDeck
         readonly ContextMenuStrip moreMenu;
         string mainSig, detailsSig;
         int compactH;
-        bool syncQueued, updating, positioned;
+        bool syncQueued, updating, positioned, docked;
         public DateTime LastDeactivate = DateTime.MinValue;
 
         readonly List<PillButton> inputBtns = new List<PillButton>();
@@ -86,6 +86,8 @@ namespace MonitorDeck
                 CreateParams cp = base.CreateParams;
                 cp.ClassStyle |= 0x00020000;          // CS_DROPSHADOW
                 cp.Style |= 0x00020000 | 0x00080000;  // WS_MINIMIZEBOX | WS_SYSMENU: riduci a icona dalla barra delle applicazioni
+                // ancorata al bordo: niente pulsante sulla barra delle applicazioni ne' voce in Alt+Tab
+                if (docked) cp.ExStyle = (cp.ExStyle & ~0x00040000) | 0x00000080; // - APPWINDOW + TOOLWINDOW
                 return cp;
             }
         }
@@ -98,7 +100,7 @@ namespace MonitorDeck
 
         void HeaderMouseDown(object sender, MouseEventArgs e)
         {
-            if (e.Button == MouseButtons.Left && e.Y < S(52)) Native.DragWindow(Handle);
+            if (e.Button == MouseButtons.Left && e.Y < S(52) && !app.Docked) Native.DragWindow(Handle);
         }
 
         // ------------------------------------------------------------ aggiornamento dell'interfaccia
@@ -185,7 +187,9 @@ namespace MonitorDeck
                 btnTop.Text = app.Cfg.TopMost ? Glyphs.Pin : Glyphs.Unpin;
             }
             if (btnExpand != null) btnExpand.Glyph = app.Expanded ? Glyphs.Prev : Glyphs.Next;
-            if (TopMost != app.Cfg.TopMost) TopMost = app.Cfg.TopMost;
+            bool top = app.Cfg.TopMost || app.Docked;
+            if (TopMost != top) TopMost = top;
+            if (btnTop != null) btnTop.Visible = !app.Docked;
             updating = false;
             left.Invalidate(true);
             if (app.Expanded) details.Invalidate();
@@ -232,6 +236,7 @@ namespace MonitorDeck
         void EnsureOnScreen()
         {
             if (!Visible) return;
+            if (app.Dock != null) { app.Dock.PlaceWindow(); return; }
             Rectangle wa = Screen.FromHandle(Handle).WorkingArea;
             int x = Left, y = Top;
             if (x + Width > wa.Right) x = Math.Max(wa.Left, wa.Right - Width);
@@ -278,7 +283,7 @@ namespace MonitorDeck
             bClose.Click += delegate { app.CloseWindow(); };
             bx -= S(34);
             PillButton bMin = IconBtn(left, Glyphs.Minimize, "Riduci a icona", bx, by);
-            bMin.Click += delegate { WindowState = FormWindowState.Minimized; };
+            bMin.Click += delegate { if (app.Docked) app.HideWindow(); else WindowState = FormWindowState.Minimized; };
             bx -= S(34);
             PillButton bMore = IconBtn(left, Glyphs.More, "Menu", bx, by);
             bMore.Click += delegate { moreMenu.Show(bMore, new Point(0, bMore.Height + S(2))); };
@@ -782,6 +787,37 @@ namespace MonitorDeck
             EnsureOnScreen();
         }
 
+        // Ancorata al bordo: la posizione la decide la linguetta, la finestra sta sopra le altre
+        public void SetDockedMode(bool on)
+        {
+            if (docked == on) return;
+            docked = on;
+            if (IsHandleCreated) UpdateStyles();
+            if (!on) positioned = false; // torna dove l'avevi lasciata prima di ancorarla
+            UpdateValues();
+        }
+
+        // Mostra la finestra dove l'ha messa la linguetta; senza activate non toglie il fuoco alle altre app
+        public void ShowDocked(bool activate)
+        {
+            positioned = true;
+            if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+            if (!Visible)
+            {
+                if (activate) Show();
+                else
+                {
+                    Native.ShowWindow(Handle, Native.SW_SHOWNOACTIVATE);
+                    Native.SetWindowPos(Handle, Native.HWND_TOPMOST, 0, 0, 0, 0, Native.SWP_NOMOVE | Native.SWP_NOSIZE | Native.SWP_NOACTIVATE);
+                }
+            }
+            if (activate)
+            {
+                Activate();
+                Native.SetForegroundWindow(Handle);
+            }
+        }
+
         protected override void OnDeactivate(EventArgs e)
         {
             base.OnDeactivate(e);
@@ -808,6 +844,7 @@ namespace MonitorDeck
         {
             base.OnKeyDown(e);
             if (e.KeyCode == Keys.F5) app.ReloadCurrent();
+            else if (e.KeyCode == Keys.Escape && app.Docked) app.HideWindow();
             else if (e.Control && e.KeyCode == Keys.Tab) app.SelectMonitor(app.CurrentIndex + (e.Shift ? -1 : 1), true);
         }
     }
